@@ -1,0 +1,7 @@
+{
+    // Code Runner: run C# files with the .NET SDK instead of scriptcs (not installed).
+    // $dir is the folder of the open file, so this builds and runs the project in that folder.
+    "code-runner.executorMap": {
+        "csharp": "cd $dir && dotnet run"
+    }
+}
