@@ -364,7 +364,7 @@ class Program
 {
     static void Main(string[] args)
     {
-        string text = File.ReadAllText("/Users/patrick/Documents/GMR/Interpreter/Tokenizer/test.py");
+        string text = File.ReadAllText("path/to/file");
         Tokenizer tokenizer = new(text, "unix");
 
         var tokens = tokenizer.Tokenize();
