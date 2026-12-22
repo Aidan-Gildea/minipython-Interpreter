@@ -30,3 +30,4 @@
 /Users/patrick/Documents/GMR/Interpreter/Tokenizer/Tokenizer/obj/Debug/net11.0/Tokenizer.genruntimeconfig.cache
 /Users/patrick/Documents/GMR/Interpreter/Tokenizer/Tokenizer/obj/Debug/net11.0/ref/Tokenizer.dll
 /Users/patrick/Documents/GMR/Interpreter/Tokenizer/Tokenizer/obj/Debug/net11.0/Tokenizer.csproj.Up2Date
+/Users/patrick/Documents/GMR/Interpreter/Tokenizer/Tokenizer/obj/Debug/net11.0/Tokenizer.sourcelink.json

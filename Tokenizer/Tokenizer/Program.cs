@@ -187,7 +187,7 @@ public class Tokenizer
             if(Regex.IsMatch(c.ToString(), @"[*]")) // either multiply or power
             {
                 string result = Machines.ReadSTAR(input);
-
+ 
                 if(result.Length == 1)
                 {
                     tokens.Add(new Token((c.ToString() + result), TokenTypes.DOUBLESTAR));
