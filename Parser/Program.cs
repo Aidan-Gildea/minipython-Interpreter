@@ -59,19 +59,49 @@ class Program
         PrintTokens(tokens);
 
 
-        /*
         // parser
         MinipythonParser parser = new(tokens);
 
         if (!parser.VerifyEOF()) throw new Exception("Tokenizer failed bud"); 
 
         Node CST = parser.Parse();
+        Node AST = parser.ASTify();
+        ;
+        /*
 
         if(CST is FailNode) throw new Exception ("Parser failed bud");
 
         // CST -> AST
-        Node AST = parser.ASTify();
 
         */
     }
 }
+
+
+/*
+
+NAME a
+EQUAL =
+INT 0
+NEWLINE
+KEYWORD while
+NAME a
+LESS <
+INT 5
+COLON :
+NEWLINE
+INDENT 
+NAME print
+LPAR (
+NAME a
+RPAR )
+NEWLINE
+NAME a
+EQUAL =
+NAME a
+PLUS +
+INT 1
+NEWLINE
+DEDENT 
+EOF
+*/

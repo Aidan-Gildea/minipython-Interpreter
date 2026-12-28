@@ -1,3 +1,5 @@
+using System.Reflection.Metadata.Ecma335;
+using System.Runtime.CompilerServices;
 using Tokenizer;
 
 namespace Parser;
@@ -483,7 +485,19 @@ public class MinipythonParser
         // disjunction ::=
         //    disjunction "or" conjunction
         // | conjunction
-        //
+        
+
+        // the problem is that it gives stack oveflow if you directly translate the grammar in the way
+        // i have done above. 
+
+        // the solution is to figure out what the actual possible states of the grammar are. 
+        // conjunction
+        // conjunction "or" conjunction
+        // conjunction "or" conjunction "or" etc
+        // lowk it i think
+        
+        // therefore you translate that grammar. 
+
         // The first alternative starts with disjunction itself (left recursion): calling Disjunction()
         // first thing would call itself forever. So it is read as a loop instead: a conjunction,
         // then ("or" conjunction) for as long as they come. Each time, everything read so far becomes
@@ -740,27 +754,24 @@ public class MinipythonParser
     private Node Factor()
     {
         // factor ::=
-        //    "-" factor
+        //    negation
         // | power
 
         int storedTokenPointer = TokenPointer;
         Node returnNode = new FactorNode();
-        Node el_node;
 
 
-        // ----- "-" factor --------
-        Token NextToken = Consume();
-        if(NextToken.Type == TokenTypes.MINUS)
+        // ----- negation --------
+        Node el_node = Negation();
+        if(el_node is not FailNode)
         {
-            el_node = Factor();
-            if(el_node is not FailNode)
-            {
-                returnNode.Children.Add(new TokenNode(NextToken));
-                returnNode.Children.Add(el_node);
-                return returnNode;
-            }
+            returnNode.Children.Add(el_node);
+            return returnNode;
         }
-        TokenPointer = storedTokenPointer; // fail, backtrack
+        else // fail, backtrack
+        {
+            TokenPointer = storedTokenPointer;
+        }
 
 
         // ----- power --------
@@ -773,6 +784,33 @@ public class MinipythonParser
 
         TokenPointer = storedTokenPointer; // fail, backtrack
         return new FailNode("a factor", Tokens[TokenPointer]);
+    }
+
+    private Node Negation()
+    {
+        // negation ::= "-" factor
+
+        int storedTokenPointer = TokenPointer;
+        Node returnNode = new NegationNode();
+
+
+        // ----- "-" --------
+        Token NextToken = Consume();
+        if(NextToken.Type == TokenTypes.MINUS)
+        {
+            returnNode.Children.Add(new TokenNode(NextToken));
+
+            // ----- factor: may be a negation again, as in --x --------
+            Node el_node = Factor();
+            if(el_node is not FailNode)
+            {
+                returnNode.Children.Add(el_node);
+                return returnNode;
+            }
+        }
+
+        TokenPointer = storedTokenPointer; // fail, backtrack
+        return new FailNode("a negation", Tokens[TokenPointer]);
     }
 
     private Node Power()
@@ -819,15 +857,49 @@ public class MinipythonParser
     private Node Primary()
     {
         // primary ::=
-        //    NAME "(" arguments? ")"
+        //    call
         // | atom
 
         int storedTokenPointer = TokenPointer;
         Node returnNode = new PrimaryNode();
-        Node el_node;
 
 
         // ----- NAME "(" arguments? ")" : a call --------
+        
+        Node el_node = Call();
+
+        if(el_node is FailNode)
+        {
+            TokenPointer = storedTokenPointer; // fail, backtrack
+        }
+        else
+        {
+            returnNode.Children.Add(el_node);
+            return returnNode;
+        }
+
+
+        // ----- atom --------
+        el_node = Atom();
+        if(el_node is not FailNode)
+        {
+            returnNode.Children.Add(el_node);
+            return returnNode;
+        }
+
+        TokenPointer = storedTokenPointer; // fail, backtrack
+        return new FailNode("a primary", Tokens[TokenPointer]);
+    }
+
+    private Node Call()
+    {
+        // call ::= NAME "(" arguments? ")"
+
+        int storedTokenPointer = TokenPointer;
+        Node returnNode = new CallNode();
+
+        Node el_node;
+
         Token NextToken = Consume();
         if(NextToken.Type == TokenTypes.NAME)
         {
@@ -849,6 +921,7 @@ public class MinipythonParser
                 else
                 {
                     TokenPointer = beforeArguments;
+                    return new FailNode("a primary", Tokens[TokenPointer]);
                 }
 
                 // ----- ")" --------
@@ -858,22 +931,26 @@ public class MinipythonParser
                     returnNode.Children.Add(new TokenNode(NextToken));
                     return returnNode;
                 }
+                else
+                {    
+                    TokenPointer = storedTokenPointer;
+                    returnNode = new FailNode("son... call", Tokens[TokenPointer]); 
+                }
+            }
+            else
+            {
+                TokenPointer = storedTokenPointer;
+                returnNode = new FailNode("son... call", Tokens[TokenPointer]);
             }
         }
-        TokenPointer = storedTokenPointer; // fail, backtrack
-
-
-        // ----- atom --------
-        returnNode = new PrimaryNode(); // a new one: the call above may have added parts before it failed
-        el_node = Atom();
-        if(el_node is not FailNode)
+        else
         {
-            returnNode.Children.Add(el_node);
-            return returnNode;
+            TokenPointer = storedTokenPointer;
+            returnNode = new FailNode("son... call", Tokens[TokenPointer]);
         }
+        return returnNode;
 
-        TokenPointer = storedTokenPointer; // fail, backtrack
-        return new FailNode("a primary", Tokens[TokenPointer]);
+
     }
 
     private Node Arguments()
@@ -966,7 +1043,95 @@ public class MinipythonParser
 
     public Node ASTify()
     {
-        throw new NotImplementedException();
+        /*
+        Process: 
+        Drop: 
+        AtomNode, CallNode -> '(', ')'
+        FunctionDefNode -> '(', ')', ':'
+        ArgumentsNode, ParamsNode -> ','
+        IfStmtNode, WhileStmtNode -> ':'
+        StatementNode, BlockNode -> NEWLINE
+        NegationNode -> '-'
+        */
+
+        Drop(root);
+        Collapse(root);
+
+
+        // TODO: hoist
+
+        return root;
+    }
+
+    private void Collapse(Node currNode)
+    {
+        for(int i = 0; i < currNode.Children.Count; i++)
+        {
+            // keep pulling the grandchild up until theres something u should keep
+            while(currNode.Children[i].Children.Count == 1 && !MustKeep(currNode.Children[i]))
+            {
+                currNode.Children[i] = currNode.Children[i].Children[0];
+            }
+
+            Collapse(currNode.Children[i]); // go down
+        }
+    }
+
+    // these mean something even with only one child
+    private static bool MustKeep(Node node)
+    {
+        return node is BlockNode or CallNode or ArgumentsNode or ParamsNode or ReturnStmtNode or NegationNode;
+    }
+
+    private void Drop(Node currNode)
+    {
+        /*
+        Process: 
+        Drop: 
+        AtomNode, CallNode -> '(', ')'
+        FunctionDefNode -> '(', ')', ':'
+        ArgumentsNode, ParamsNode -> ','
+        IfStmtNode, WhileStmtNode -> ':'
+        StatementNode, BlockNode -> NEWLINE
+        NegationNode -> '-'
+        */
+
+        // instead of recursing over all the nodes, what you do instead is in every node definition
+        // it has its own cleanup function (for those nodes that need it)
+        // you call it on the first node, it clean up and then calls on all its children. 
+
+
+        if (currNode is AtomNode or CallNode)
+        {
+            currNode.Children.RemoveAll(n => n.Value == "(" || n.Value == ")");
+        }
+        else if (currNode is FunctionDefNode)
+        {
+            currNode.Children.RemoveAll(n => n.Value == "(" || n.Value == ")" || n.Value == ":");
+        }
+        else if (currNode is ArgumentsNode or ParamsNode)
+        {
+            currNode.Children.RemoveAll(n => n.Value == ",");
+        }
+        else if (currNode is IfStmtNode or WhileStmtNode)
+        {
+            currNode.Children.RemoveAll(n => n.Value == ":");
+        }
+        else if (currNode is StatementNode or BlockNode)
+        {
+            // by class, not Value: a newline's Value can be "\n", "\r\n" or "", and every rule's node has "" too
+            currNode.Children.RemoveAll(n => n is NewlineNode);
+        }
+        else if (currNode is NegationNode)
+        {
+            currNode.Children.RemoveAll(n => n.Value == "-");
+        }
+
+        // then do the same for everything below this node
+        foreach (Node child in currNode.Children)
+        {
+            Drop(child);
+        }
     }
 
 

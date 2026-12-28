@@ -1,5 +1,1 @@
-a = 0
-while a<5:
-    print(a)
-    a = a + 1
-
+A = 2 * (30 // test(B,C))

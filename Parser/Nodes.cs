@@ -156,9 +156,13 @@ public class SumNode(params Node[] children) : Node(children);
 public class TermNode(params Node[] children) : Node(children);
 
 // factor ::=
-//     "-" factor
+//     negation
 //   | power
 public class FactorNode(params Node[] children) : Node(children);
+
+// negation ::=
+//     "-" factor
+public class NegationNode(params Node[] children) : Node(children);
 
 // power ::=
 //     primary "**" factor
@@ -169,9 +173,11 @@ public class PowerNode(params Node[] children) : Node(children);
 //     NAME "(" arguments? ")"
 //   | atom
 public class PrimaryNode(params Node[] children) : Node(children);
+public class CallNode(params Node[] children) : Node(children);
 
 // arguments ::=
 //     expression ("," expression)*
+
 public class ArgumentsNode(params Node[] children) : Node(children);
 
 // atom ::=
