@@ -1,8 +1,11 @@
 ﻿using Tokenizer;
 using System;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
+using System.Net.Http.Headers;
 
 namespace Parser;
+
 
 /*
 Notes:
@@ -28,26 +31,47 @@ Strat:
 >> 
 */
 
-public enum Type
-{
-    
-}
-
-
-
-public class Parser
-{
-    public Node 
-    public Parser()
-    {
-        
-    }
-}
 
 class Program
 {
+
+    static void PrintTokens(List<Token> tokens)
+    {
+        foreach(Token token in tokens)
+        {
+            if(token.Type != TokenTypes.NEWLINE)
+            {
+                Console.WriteLine($"{token.Type} {token.Text}");
+            }
+            else
+            {
+                Console.WriteLine("NEWLINE");             
+            }
+        }
+    }
     static void Main(string[] args)
     {
-        Console.WriteLine("Hello, World!");
+        // lexer
+        string text = File.ReadAllText("../parser_test.py");
+        MinipythonTokenizer tokenizer = new(text, "unix");
+        List<Token> tokens = tokenizer.Tokenize();
+
+        PrintTokens(tokens);
+
+
+        /*
+        // parser
+        MinipythonParser parser = new(tokens);
+
+        if (!parser.VerifyEOF()) throw new Exception("Tokenizer failed bud"); 
+
+        Node CST = parser.Parse();
+
+        if(CST is FailNode) throw new Exception ("Parser failed bud");
+
+        // CST -> AST
+        Node AST = parser.ASTify();
+
+        */
     }
 }

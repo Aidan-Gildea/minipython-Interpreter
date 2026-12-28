@@ -1,1 +1,5 @@
-2 * 3
+a = 0
+while a<5:
+    print(a)
+    a = a + 1
+

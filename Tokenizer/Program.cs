@@ -66,7 +66,7 @@ public enum TokenTypes
 }
 
 public record Token(string Text, TokenTypes Type);
-public class Tokenizer
+public class MinipythonTokenizer
 {
     public Queue<char> input = new();
     public string system; // "unix": lines end with '\n'. "windows": lines end with '\r\n'
@@ -81,7 +81,7 @@ public class Tokenizer
         "while", "with", "yield"
     ];
 
-    public Tokenizer(string text, string system)
+    public MinipythonTokenizer(string text, string system)
     {
         if(system != "unix" && system != "windows")
         {
@@ -365,7 +365,7 @@ class Program
     static void Main(string[] args)
     {
         string text = File.ReadAllText("path/to/file");
-        Tokenizer tokenizer = new(text, "unix");
+        MinipythonTokenizer tokenizer = new(text, "unix");
 
         var tokens = tokenizer.Tokenize();
 
