@@ -108,7 +108,7 @@ x+ one or more times. Words in capitals are tokens; words in small letters are r
 */
 
 
-public class MinipythonParser
+public partial class MinipythonParser
 {
     public Node root;
 
@@ -1039,99 +1039,6 @@ public class MinipythonParser
 
         TokenPointer = storedTokenPointer; // fail, backtrack
         return new FailNode("an atom", Tokens[TokenPointer]);
-    }
-
-    public Node ASTify()
-    {
-        /*
-        Process: 
-        Drop: 
-        AtomNode, CallNode -> '(', ')'
-        FunctionDefNode -> '(', ')', ':'
-        ArgumentsNode, ParamsNode -> ','
-        IfStmtNode, WhileStmtNode -> ':'
-        StatementNode, BlockNode -> NEWLINE
-        NegationNode -> '-'
-        */
-
-        Drop(root);
-        Collapse(root);
-
-
-        // TODO: hoist
-
-        return root;
-    }
-
-    private void Collapse(Node currNode)
-    {
-        for(int i = 0; i < currNode.Children.Count; i++)
-        {
-            // keep pulling the grandchild up until theres something u should keep
-            while(currNode.Children[i].Children.Count == 1 && !MustKeep(currNode.Children[i]))
-            {
-                currNode.Children[i] = currNode.Children[i].Children[0];
-            }
-
-            Collapse(currNode.Children[i]); // go down
-        }
-    }
-
-    // these mean something even with only one child
-    private static bool MustKeep(Node node)
-    {
-        return node is BlockNode or CallNode or ArgumentsNode or ParamsNode or ReturnStmtNode or NegationNode;
-    }
-
-    private void Drop(Node currNode)
-    {
-        /*
-        Process: 
-        Drop: 
-        AtomNode, CallNode -> '(', ')'
-        FunctionDefNode -> '(', ')', ':'
-        ArgumentsNode, ParamsNode -> ','
-        IfStmtNode, WhileStmtNode -> ':'
-        StatementNode, BlockNode -> NEWLINE
-        NegationNode -> '-'
-        */
-
-        // instead of recursing over all the nodes, what you do instead is in every node definition
-        // it has its own cleanup function (for those nodes that need it)
-        // you call it on the first node, it clean up and then calls on all its children. 
-
-
-        if (currNode is AtomNode or CallNode)
-        {
-            currNode.Children.RemoveAll(n => n.Value == "(" || n.Value == ")");
-        }
-        else if (currNode is FunctionDefNode)
-        {
-            currNode.Children.RemoveAll(n => n.Value == "(" || n.Value == ")" || n.Value == ":");
-        }
-        else if (currNode is ArgumentsNode or ParamsNode)
-        {
-            currNode.Children.RemoveAll(n => n.Value == ",");
-        }
-        else if (currNode is IfStmtNode or WhileStmtNode)
-        {
-            currNode.Children.RemoveAll(n => n.Value == ":");
-        }
-        else if (currNode is StatementNode or BlockNode)
-        {
-            // by class, not Value: a newline's Value can be "\n", "\r\n" or "", and every rule's node has "" too
-            currNode.Children.RemoveAll(n => n is NewlineNode);
-        }
-        else if (currNode is NegationNode)
-        {
-            currNode.Children.RemoveAll(n => n.Value == "-");
-        }
-
-        // then do the same for everything below this node
-        foreach (Node child in currNode.Children)
-        {
-            Drop(child);
-        }
     }
 
 

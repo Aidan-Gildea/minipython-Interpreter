@@ -56,7 +56,7 @@ class Program
         MinipythonTokenizer tokenizer = new(text, "unix");
         List<Token> tokens = tokenizer.Tokenize();
 
-        PrintTokens(tokens);
+        // PrintTokens(tokens);
 
 
         // parser
@@ -65,15 +65,14 @@ class Program
         if (!parser.VerifyEOF()) throw new Exception("Tokenizer failed bud"); 
 
         Node CST = parser.Parse();
-        Node AST = parser.ASTify();
-        ;
-        /*
-
+        
         if(CST is FailNode) throw new Exception ("Parser failed bud");
+        
+        Node AST = parser.ASTify();
 
-        // CST -> AST
-
-        */
+        // verify parser output
+        Console.WriteLine(parser.ToSExpression());
+        
     }
 }
 

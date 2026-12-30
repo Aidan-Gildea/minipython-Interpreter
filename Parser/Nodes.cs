@@ -189,3 +189,6 @@ public class ArgumentsNode(params Node[] children) : Node(children);
 //   | "None"
 //   | "(" expression ")"
 public class AtomNode(params Node[] children) : Node(children);
+
+public class NoExpressionNode(params Node[] children) : Node(children);
+
